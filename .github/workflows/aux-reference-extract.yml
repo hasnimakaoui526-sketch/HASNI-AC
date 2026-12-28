@@ -30,6 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          ACTUAL=$(sha256sum remote-aux.xapk | cut -d' ' -f1)
           mkdir -p extracted candidates
           while IFS= read -r apk; do
             name=$(basename "$apk" .apk)
