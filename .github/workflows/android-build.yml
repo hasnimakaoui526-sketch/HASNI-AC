@@ -6,6 +6,9 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: hasni-ac-android-build
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,8 +25,22 @@ jobs:
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: hasni-ac-debug-signing-key-v1
+          path: app/debug.keystore
+          key: hasni-ac-debug-signing-key-v2
+      - name: Create signing key if cache is empty
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -noprompt \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -alias hasniac \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=HASNI AC, OU=Android, O=HASNI AC, L=Algiers, ST=Algiers, C=DZ"
+          fi
+          keytool -list -keystore app/debug.keystore -storepass android -alias hasniac
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
