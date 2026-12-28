@@ -63,16 +63,8 @@ jobs:
           cp extracted/config.arm64_v8a/lib/arm64-v8a/libflutter.so app_lib/arm64-v8a/
           mkdir -p app_source
           cp decompiled/sources/O1/a.java app_source/android_ir_bridge.java 2>/dev/null || true
-          python3 -m venv blutter-venv
-          blutter-venv/bin/pip install --upgrade pip pyelftools requests
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential pkg-config libicu-dev libcapstone-dev
-          git clone --depth 1 https://github.com/worawit/blutter.git blutter
-          set +e
-          timeout 1500 blutter-venv/bin/python blutter/blutter.py app_lib/arm64-v8a blutter_out > blutter-stdout.txt 2> blutter-stderr.txt
-          BLUTTER_STATUS=$?
-          set -e
-          echo "BLUTTER_EXIT=$BLUTTER_STATUS" > blutter-exit.txt
+          # The static Dart snapshot parser below is the primary path; skip slow VM rebuild.
+          BLUTTER_STATUS=skipped
           # Independent Dart AOT parser; avoids compiling a version-matched Dart VM.
           git clone --depth 1 https://github.com/zboralski/unflutter.git unflutter-src
           set +e
