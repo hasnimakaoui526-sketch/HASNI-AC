@@ -310,26 +310,49 @@ public class MainActivity extends Activity {
         swingHButton.setBackground(shape(swingH ? GOLD : PANEL, GOLD));
     }
 
+    private boolean supportsCarrier(int frequencyHz) {
+        if (ir == null || !ir.hasIrEmitter()) return false;
+        try {
+            ConsumerIrManager.CarrierFrequencyRange[] ranges = ir.getCarrierFrequencies();
+            if (ranges == null) return false;
+            for (ConsumerIrManager.CarrierFrequencyRange range : ranges) {
+                if (frequencyHz >= range.getMinFrequency()
+                        && frequencyHz <= range.getMaxFrequency()) return true;
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+
     private void showInitialStatus() {
         if (ir == null || !ir.hasIrEmitter()) {
-            statusView.setText("هذا الهاتف لا يوفّر مرسل IR متاحاً للتطبيق.");
+            statusView.setText("مرسل الأشعة تحت الحمراء غير متاح في الهاتف.");
+        } else if (!supportsCarrier(AuxProtocol.CARRIER_HZ)) {
+            statusView.setText("مرسل IR موجود، لكن الهاتف لا يعلن دعماً لتردد 38 kHz المطلوب لهذا الملف.");
         } else {
-            statusView.setText("مرسل IR متاح • ملف AUX 1 محمّل • جاهز للإرسال");
+            statusView.setText("مرسل IR متاح • تردد 38 kHz مدعوم • اضغط زر التشغيل للإرسال.");
         }
     }
 
     private void transmitState() {
         if (ir == null || !ir.hasIrEmitter()) {
-            statusView.setText("لم يُرسل الأمر: لا يوجد مرسل IR متاح.");
+            statusView.setText("فشل الإرسال: لا يوجد مرسل IR متاح.");
+            return;
+        }
+        if (!supportsCarrier(AuxProtocol.CARRIER_HZ)) {
+            statusView.setText("فشل الإرسال: تردد 38 kHz غير مدعوم أو غير معلن من الهاتف.");
             return;
         }
         try {
             int[] pattern = AuxProtocol.encode(
                     power, temperature, mode, fan, swingV, swingH);
             ir.transmit(AuxProtocol.CARRIER_HZ, pattern);
-            statusView.setText("أُرسل أمر AUX 1 عبر الأشعة. راقب المكيف للتأكد من استجابته.");
+            statusView.setText("تم تمرير أمر الأشعة إلى مرسل الهاتف. هذا لا يؤكد أن المكيف استقبله.");
+        } catch (SecurityException e) {
+            statusView.setText("رفض أندرويد الإرسال بسبب صلاحية TRANSMIT_IR. أعد تثبيت هذه النسخة.");
         } catch (Exception e) {
-            statusView.setText("تعذر إرسال الأشعة: " +
+            statusView.setText("فشل إرسال الأشعة: " +
                     (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
     }
