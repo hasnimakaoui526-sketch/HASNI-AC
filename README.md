@@ -32,4 +32,4 @@ The signal arrays and their mapping were extracted from the original app's Dart 
 The Android build can verify that the phone API accepts the command data, but only a physical test can prove that this exact RAYLAN indoor unit responds to AUX 1. The phone IR transmitter cannot read an acknowledgement from the air conditioner.
 
 ## Build
-GitHub Actions builds a debug APK on every push to `main`.
+GitHub Actions builds a debug APK on every push to `main`. The workflow restores the same cached signing keystore and reuses it for later APKs, so subsequent builds retain the same signing identity while the repository cache is retained.
