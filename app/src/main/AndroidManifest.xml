@@ -1,12 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.TRANSMIT_IR" />
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="HASNI AC" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
+    <application
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:label="HASNI AC"
+        android:allowBackup="false">
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="portrait"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".SleepTimerReceiver"
+            android:enabled="true"
+            android:exported="false" />
     </application>
 </manifest>
