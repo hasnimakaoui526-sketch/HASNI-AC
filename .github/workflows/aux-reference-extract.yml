@@ -53,6 +53,34 @@ jobs:
           JADX_STATUS=$?
           set -e
           echo "JADX_EXIT=$JADX_STATUS" > jadx-exit.txt
+          # Preserve the Android IR bridge source and run a Dart AOT-aware extractor.
+          mkdir -p app_lib/arm64-v8a
+          cp extracted/config.arm64_v8a/lib/arm64-v8a/libapp.so app_lib/arm64-v8a/
+          cp extracted/config.arm64_v8a/lib/arm64-v8a/libflutter.so app_lib/arm64-v8a/
+          mkdir -p app_source
+          cp decompiled/sources/O1/a.java app_source/android_ir_bridge.java 2>/dev/null || true
+          python3 -m venv blutter-venv
+          blutter-venv/bin/pip install --upgrade pip pyelftools requests
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config libicu-dev libcapstone-dev
+          git clone --depth 1 https://github.com/worawit/blutter.git blutter
+          set +e
+          timeout 1500 blutter-venv/bin/python blutter/blutter.py app_lib/arm64-v8a blutter_out > blutter-stdout.txt 2> blutter-stderr.txt
+          BLUTTER_STATUS=$?
+          set -e
+          echo "BLUTTER_EXIT=$BLUTTER_STATUS" > blutter-exit.txt
+          {
+            echo '=== IR BRIDGE: EXACT NATIVE TRANSMIT METHOD ==='
+            grep -n -A75 -B12 '"transmit"' app_source/android_ir_bridge.java 2>/dev/null || true
+            echo
+            echo '=== DART AOT OBJECT-POOL MATCHES ==='
+            grep -RniE 'aux_remote_[0-9]+|AuxRemote|AUX|temperature|swing|fan|transmit|send[A-Z]|38[[:space:]]*000|[0-9]{4,5}' blutter_out/pp.txt blutter_out/objs.txt blutter_out/asm 2>/dev/null | head -n 5000 || true
+            echo
+            echo '=== BLUTTER STATUS ==='
+            echo "exit=$BLUTTER_STATUS"
+            tail -n 150 blutter-stderr.txt || true
+            tail -n 100 blutter-stdout.txt || true
+          } > blutter-analysis.txt
           {
             echo '=== SOURCE MATCHES: AUX / IR / REMOTE PROFILE ==='
             grep -RniE 'AUX|YKR|IR|transmit|air.?condition|38.?000|profile|remote.?model|remote.?id|temperature|swing|database|sqlite|firebase|supabase|http' decompiled/sources 2>/dev/null | head -n 5000 || true
@@ -93,6 +121,14 @@ jobs:
             jadx-exit.txt
             jadx-stdout.txt
             jadx-stderr.txt
+            blutter-analysis.txt
+            blutter-exit.txt
+            blutter-stdout.txt
+            blutter-stderr.txt
+            app_source/**
+            blutter_out/pp.txt
+            blutter_out/objs.txt
+            blutter_out/asm/**
             candidates/**
           if-no-files-found: error
           retention-days: 7
