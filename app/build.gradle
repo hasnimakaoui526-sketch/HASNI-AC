@@ -4,11 +4,26 @@ android {
     namespace 'com.hasni.ac'
     compileSdk 35
 
+    signingConfigs {
+        debug {
+            storeFile file("$rootDir/debug.keystore")
+            storePassword "android"
+            keyAlias "hasniac"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+
     defaultConfig {
         applicationId 'com.hasni.ac'
         minSdk 23
         targetSdk 28
-        versionCode 7
-        versionName '1.4.1'
+        versionCode 8
+        versionName '1.4.2'
     }
 }
