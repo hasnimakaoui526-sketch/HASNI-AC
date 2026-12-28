@@ -95,6 +95,10 @@ public final class Aux1Protocol {
         return pattern;
     }
 
+    public static boolean supportsTemperature(int value) {
+        return value >= MIN_TEMPERATURE && value <= MAX_TEMPERATURE;
+    }
+
     public static int[] power(boolean on) {
         return (on ? POWER_ON_PATTERN : POWER_OFF_PATTERN).clone();
     }
