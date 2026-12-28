@@ -50,12 +50,15 @@ public final class AuxProtocol {
         state[9] |= power ? 0x20 : 0x00;
 
         // Byte 6: operating mode.
-        switch (safeMode) {
-            case MODE_HEAT: state[6] |= 0x80; break;
-            case MODE_COOL: state[6] |= 0x20; break;
-            case MODE_DRY:  state[6] |= 0x40; break;
-            case MODE_FAN:  state[6] |= 0xC0; break;
-            default:        state[6] |= 0x00; break;
+        // The original AUX profile sends AUTO mode when the power bit is OFF.
+        if (power) {
+            switch (safeMode) {
+                case MODE_HEAT: state[6] |= 0x80; break;
+                case MODE_COOL: state[6] |= 0x20; break;
+                case MODE_DRY:  state[6] |= 0x40; break;
+                case MODE_FAN:  state[6] |= 0xC0; break;
+                default:        state[6] |= 0x00; break;
+            }
         }
 
         // Byte 1: temperature (temperature - 8) in bits 3..7.

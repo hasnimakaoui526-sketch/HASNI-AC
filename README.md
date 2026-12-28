@@ -2,7 +2,7 @@
 
 Arabic Android IR remote for the RAYLAN RAC-XA-T1 12K air conditioner.
 
-## Current implementation
+## Current implementation (version 1.1.1)
 - Native Android app using the phone's Consumer IR transmitter.
 - AUX 13-byte air-conditioner frame profile with 38 kHz carrier.
 - Power, 16–30 °C, Auto/Cool/Heat/Dry/Fan, four fan settings, vertical swing and horizontal swing.
