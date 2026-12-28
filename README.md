@@ -1,25 +1,35 @@
-# HASNI AC
+# HASNI AC — 1.4.0
 
 Arabic Android IR remote for the RAYLAN RAC-XA-T1 12K air conditioner.
 
-## Current implementation (version 1.1.1)
-- Native Android app using the phone's Consumer IR transmitter.
-- AUX 13-byte air-conditioner frame profile with 38 kHz carrier.
-- Power, 16–30 °C, Auto/Cool/Heat/Dry/Fan, four fan settings, vertical swing and horizontal swing.
-- Local persistence of the last selected settings.
+## AUX 1 profile
+This release replaces the previous generic AUX byte-frame encoder with the actual AUX 1 timing tables extracted from the Code Cooker **Remote for AUX AC** Android package (2.0.1, arm64-v8a).
 
-## Protocol source and compatibility
-The AUX frame format and timings are adapted from **AUXHeatpumpIR** in Toni A's
-[arduino-heatpumpir project](https://github.com/ToniA/arduino-heatpumpir),
-which documents support for AUX remotes YKR-N/002E and YKR-P/002E.
-That implementation is licensed under GPL-2.0; see [LICENSE](LICENSE).
+- Package: `com.lazycoder.aux_ac_remote`
+- Verified source XAPK SHA-256: `1ffbace5e372cb973e2ba1133822e57d864be9c152b36ad3db11a8f94ee5036f`
+- Carrier: 38,000 Hz
+- 23 extracted signal frames: 15 temperature frames (16–30 °C), power on/off, cooling/heating, and four fan speeds.
+- Each frame contains 212 mark/space timing values in microseconds.
+- Every supported control sends its own matching AUX 1 frame using Android `ConsumerIrManager.transmit()`.
 
-The RAYLAN RAC-XA-T1 12K exact factory remote / IR protocol has not been independently
-identified in public technical documentation. Selecting AUX 1 in a third-party remote
-app has reportedly operated this unit, but that observation does not prove that its
-AUX 1 profile is byte-for-byte the same as YKR-N/002E / YKR-P/002E.
-The Android app can transmit IR but cannot read the air-conditioner's acknowledgement
-or actual state. Verify each control by observing the indoor unit.
+## Available controls
+- Power on and power off.
+- Temperature 16–30 °C.
+- Cool and heat modes.
+- Auto, low, medium, and high fan speeds.
+- Sleep timer: sends the extracted power-off frame at the selected time, including while the activity is not open.
+
+Swing and Auto/Dry/Fan operating modes are not advertised as working because the AUX 1 profile extracted from this application did not contain separate frames for those controls. The interface does not show buttons that have no corresponding AUX 1 command.
+
+## Verification status
+The signal arrays and their mapping were extracted from the original app's Dart AOT object pool and cross-checked against its getters and IR service:
+- temperature map keys 16 through 30;
+- heat and cool mode arrays;
+- auto/low/medium/high fan arrays;
+- power-on and power-off arrays;
+- 38 kHz carrier.
+
+The Android build can verify that the phone API accepts the command data, but only a physical test can prove that this exact RAYLAN indoor unit responds to AUX 1. The phone IR transmitter cannot read an acknowledgement from the air conditioner.
 
 ## Build
 GitHub Actions builds a debug APK on every push to `main`.
