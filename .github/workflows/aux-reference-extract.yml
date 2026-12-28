@@ -26,6 +26,10 @@ jobs:
           unzip -q remote-aux.xapk -d xapk
           cp xapk/manifest.json xapk-files.txt
           find xapk -maxdepth 4 -type f -printf '%p %s bytes\n' | sort >> xapk-files.txt
+      - name: Set up Go for independent Dart AOT parser
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
       - name: Extract data and decompile classes
         shell: bash
         run: |
@@ -69,9 +73,30 @@ jobs:
           BLUTTER_STATUS=$?
           set -e
           echo "BLUTTER_EXIT=$BLUTTER_STATUS" > blutter-exit.txt
+          # Independent Dart AOT parser; avoids compiling a version-matched Dart VM.
+          git clone --depth 1 https://github.com/zboralski/unflutter.git unflutter-src
+          set +e
+          (cd unflutter-src && go build -o ../unflutter ./cmd/unflutter)
+          UNFLUTTER_BUILD=$?
+          if [ "$UNFLUTTER_BUILD" -eq 0 ]; then
+            timeout 600 ./unflutter app_lib/arm64-v8a/libapp.so --out unflutter_out > unflutter-stdout.txt 2> unflutter-stderr.txt
+            UNFLUTTER_STATUS=$?
+          else
+            UNFLUTTER_STATUS=$UNFLUTTER_BUILD
+          fi
+          set -e
+          echo "UNFLUTTER_EXIT=$UNFLUTTER_STATUS" > unflutter-exit.txt
           {
             echo '=== IR BRIDGE: EXACT NATIVE TRANSMIT METHOD ==='
             grep -n -A75 -B12 '"transmit"' app_source/android_ir_bridge.java 2>/dev/null || true
+            echo
+            echo '=== UNFLUTTER DART AOT MATCHES ==='
+            grep -RniE 'aux_remote_[0-9]+|AuxRemote|AUX|temperature|swing|fan|transmit|send[A-Z]|38[[:space:]]*000|[0-9]{4,5}' unflutter_out 2>/dev/null | head -n 8000 || true
+            echo
+            echo '=== UNFLUTTER STATUS ==='
+            echo "exit=$UNFLUTTER_STATUS"
+            tail -n 120 unflutter-stderr.txt 2>/dev/null || true
+            tail -n 80 unflutter-stdout.txt 2>/dev/null || true
             echo
             echo '=== DART AOT OBJECT-POOL MATCHES ==='
             grep -RniE 'aux_remote_[0-9]+|AuxRemote|AUX|temperature|swing|fan|transmit|send[A-Z]|38[[:space:]]*000|[0-9]{4,5}' blutter_out/pp.txt blutter_out/objs.txt blutter_out/asm 2>/dev/null | head -n 5000 || true
@@ -122,6 +147,10 @@ jobs:
             jadx-stdout.txt
             jadx-stderr.txt
             blutter-analysis.txt
+            unflutter-exit.txt
+            unflutter-stdout.txt
+            unflutter-stderr.txt
+            unflutter_out/**
             blutter-exit.txt
             blutter-stdout.txt
             blutter-stderr.txt
